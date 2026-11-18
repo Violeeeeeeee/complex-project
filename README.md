@@ -14,7 +14,7 @@ stockouts and overstock. This project delivers the data warehouse, KPIs and repo
 | Name | Role | Main areas |
 |---|---|---|
 | Anton Krykhta | Product Owner | Requirements, architecture |
-| [name] | Developer / Scrum Master (rotating) | [areas] |
+| Abdullayev Dinmukhammed | Developer / Scrum Master (rotating) | ETL/ELT (4), Warehouse and SQL (5) |
 | [name] | Developer / Scrum Master (rotating) | [areas] |
 | [name] | Developer / Scrum Master (rotating) | [areas] |
 
