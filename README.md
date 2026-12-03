@@ -48,16 +48,73 @@ stockouts and overstock. This project delivers the data warehouse, KPIs and repo
 
 ## Quick start
 
-> The full run instructions are completed in Sprint 1 (user story US-06).
 > Goal: rebuild the environment from scratch in under 2 hours (NFR-05).
 
-Prerequisites: Git, Python 3.12+, [uv](https://docs.astral.sh/uv/), Docker.
+Prerequisites: Git, Python 3.12+, [uv](https://docs.astral.sh/uv/), Docker Desktop (running).
+
+### 1. Get the code
 
     git clone https://github.com/Violeeeeeeee/complex-project.git
     cd complex-project
     uv sync
 
-Database startup, data generation and load steps: _to be added_.
+### 2. Create your local settings
+
+Copy the example file and set your own password. `.env` is not committed to Git.
+
+    cp .env.example .env          # Windows PowerShell: Copy-Item .env.example .env
+
+### 3. Start the warehouse (PostgreSQL 16 in Docker)
+
+    docker compose -f infrastructure/docker-compose.yml --env-file .env up -d
+
+On the first start the SQL files in `sql/init/` run automatically and create the
+schemas `staging`, `core` and `mart`, the load log, the reject log and the staging tables for orders.
+
+### 4. Check that it works
+
+    docker exec -i gadgetbox-warehouse psql -U gadgetbox -d gadgetbox < sql/check_environment.sql
+
+Expected: three schemas (`core`, `mart`, `staging`) and five tables in `staging`
+(`load_log`, `raw_customers`, `raw_order_lines`, `raw_orders`, `reject_log`).
+On Windows PowerShell use: `Get-Content sql/check_environment.sql | docker exec -i gadgetbox-warehouse psql -U gadgetbox -d gadgetbox`
+
+Connection settings for tools (DBeaver, Power BI, Python): host `localhost`, port `5432`,
+database, user and password from your `.env`.
+
+### Stop or reset
+
+    docker compose -f infrastructure/docker-compose.yml --env-file .env down      # stop, keep data
+    docker compose -f infrastructure/docker-compose.yml --env-file .env down -v   # stop and delete all data
+
+The files in `sql/init/` run only when the database is empty. After changing them, reset with `down -v`.
+
+### 5. Load orders into staging (US-07)
+
+Install the Python packages of all project parts (once):
+
+    uv sync --all-packages
+
+Until the real generator exists (US-01, US-02), create a small sample with deliberate defects
+and load it:
+
+    uv run python scripts/make_sample_orders.py
+    uv run python src/etl/orders/load_orders.py --input data/sample
+
+The loader reads `customers.csv`, `orders.csv` and `order_lines.csv`, writes valid rows to
+`staging.raw_*`, invalid rows to `staging.reject_log` with a reason, and one row per file to
+`staging.load_log` (start and end time, rows read / loaded / rejected). Running it again on the
+same files replaces the earlier load, so no duplicates are created.
+
+Check the result:
+
+    Get-Content sql/check_orders_load.sql | docker exec -i gadgetbox-warehouse psql -U gadgetbox -d gadgetbox
+
+Unit tests for the validation rules (no database needed):
+
+    uv run pytest tests/test_etl
+
+Data generation with the real generator: _to be added_ (US-01, US-02).
 
 ## Working agreement
 
