@@ -1,0 +1,28 @@
+# PostgreSQL 16 warehouse for local development (ADR-001, US-06).
+# Run from the repository root:
+#   docker compose -f infrastructure/docker-compose.yml --env-file .env up -d
+name: gadgetbox
+
+services:
+  warehouse:
+    image: postgres:16
+    container_name: gadgetbox-warehouse
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB}
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      # SQL files here run once, in name order, when the volume is empty.
+      - ../sql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  pgdata:
