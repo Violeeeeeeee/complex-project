@@ -89,7 +89,32 @@ database, user and password from your `.env`.
 
 The files in `sql/init/` run only when the database is empty. After changing them, reset with `down -v`.
 
-Data generation and load steps: _to be added_ (US-01, US-02, US-07).
+### 5. Load orders into staging (US-07)
+
+Install the Python packages of all project parts (once):
+
+    uv sync --all-packages
+
+Until the real generator exists (US-01, US-02), create a small sample with deliberate defects
+and load it:
+
+    uv run python scripts/make_sample_orders.py
+    uv run python src/etl/orders/load_orders.py --input data/sample
+
+The loader reads `customers.csv`, `orders.csv` and `order_lines.csv`, writes valid rows to
+`staging.raw_*`, invalid rows to `staging.reject_log` with a reason, and one row per file to
+`staging.load_log` (start and end time, rows read / loaded / rejected). Running it again on the
+same files replaces the earlier load, so no duplicates are created.
+
+Check the result:
+
+    Get-Content sql/check_orders_load.sql | docker exec -i gadgetbox-warehouse psql -U gadgetbox -d gadgetbox
+
+Unit tests for the validation rules (no database needed):
+
+    uv run pytest tests/test_etl
+
+Data generation with the real generator: _to be added_ (US-01, US-02).
 
 ## Working agreement
 
